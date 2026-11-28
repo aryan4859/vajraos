@@ -21,7 +21,7 @@ X=${X:-/x}
 K=$X/kernel
 OUT=$K/out
 JOBS=$(nproc)
-ROOTFS_DIR=${ROOTFS_DIR:-}
+ROOTFS_DIR=${ROOTFS_DIR:-${1:-}}     # env var or first argument; set = initramfs build (Phase 5)
 DTB_NAME=qca9533_tl_wr740n_v6
 mkdir -p "$K/src" "$K/out" "$K/logs"
 
@@ -43,7 +43,7 @@ grep -q "$DTB_NAME" arch/mips/boot/dts/qca/Makefile \
 
 # --- config: base defconfig + VAJRA fragments ---
 log "configure"
-make -s ARCH=mips ath79_defconfig
+make -s ARCH=mips CROSS_COMPILE=$TARGET- ath79_defconfig
 FRAG=$(mktemp)
 cat /src/kernel/config/vajra-wr740n-v6.config > "$FRAG"
 if [ -n "$ROOTFS_DIR" ]; then
@@ -54,7 +54,9 @@ if [ -n "$ROOTFS_DIR" ]; then
 fi
 scripts/kconfig/merge_config.sh -m .config "$FRAG" >/dev/null
 rm -f "$FRAG"
-make -s ARCH=mips olddefconfig
+# CROSS_COMPILE so the Makefile's cc-option probes use the real compiler,
+# not the host gcc (they fail noisily against x86 gcc with MIPS flags).
+make -s ARCH=mips CROSS_COMPILE=$TARGET- olddefconfig
 # A silently-ignored fragment line is a silently wrong kernel: assert the
 # resolved values.
 grep -q "^CONFIG_MIPS_RAW_APPENDED_DTB=y" .config || { echo "FAIL: MIPS_RAW_APPENDED_DTB missing"; grep -n "APPENDED" .config; exit 2; }
@@ -92,6 +94,6 @@ klz=$(stat -c %s "$OUT/kernel.lzma")
 budget=$((0x3c0000))
 log "vmlinux.bin=$kbin  dtb=$dtbsz  kernel.lzma=$klz (budget $budget bytes for kernel+rootfs)"
 [ "$klz" -gt $budget ] && { echo "FAIL: kernel.lzma exceeds the 0x3c0000 image budget"; exit 1; }
-log "kernel entry: $entry (vajra-fw -E); rootfs offset 0x100000 per the device tree (kernel@dts)"
+log "kernel entry: $entry (vajra-fw -E); rootfs offset 0x150000 per the device tree (kernel@dts)"
 sha256sum "$OUT/kernel.lzma"
 log "artifacts in $OUT (volume vajra-cross)"
