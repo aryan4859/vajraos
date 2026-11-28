@@ -1,7 +1,0 @@
-# name | package delta passed to Image Builder PACKAGES= (upstream default set is implied)
-# release-equivalent: what the official 19.07.10 release added (LuCI); used to reproduce the missing official image.
-release-equivalent | luci
-# default: unmodified Image Builder defaults for ar71xx/tiny.
-default |
-# minimal: drops PPPoE, IPv6 and opkg (no room to install packages on 4 MB). Re-add if PPPoE/IPv6 WAN is required.
-minimal | -ppp -ppp-mod-pppoe -ip6tables -odhcp6c -odhcpd-ipv6only -opkg
