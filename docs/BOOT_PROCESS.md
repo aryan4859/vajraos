@@ -37,7 +37,9 @@ A power cycle returns the router to stock firmware.
 
 ## 5. Recovery (stock U-Boot)
 
-- U-Boot fetches `wr740nv6_tp_recovery.bin` from TFTP server `192.168.0.66`, with the router at `192.168.0.86`.
-- It checks the product ID, then rewrites only `0x020000–0x3e0000`.
-- The **trigger** (which button, held when) is unknown and must not be assumed. Serial or a SPI programmer is the dependable fallback.
-- Never use TP-Link "up_boot" images for recovery: they contain a bootloader.
+The consolidated procedures — flash backup, TFTP, serial and SPI-programmer
+recovery, and the rehearsal checklist — are in [`RECOVERY.md`](RECOVERY.md).
+Key facts: U-Boot fetches `wr740nv6_tp_recovery.bin` from TFTP server `192.168.0.66`,
+with the router at `192.168.0.86`, then rewrites only `0x020000–0x3e0000`. The
+**trigger** (which button, held when) is unknown and must not be assumed. Never use
+TP-Link "up_boot" images for recovery: they contain a bootloader.

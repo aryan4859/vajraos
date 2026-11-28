@@ -1,0 +1,5 @@
+#!/bin/sh
+# rc.shutdown — run by vajra-init on SIGTERM (reboot), SIGUSR1 (halt) or
+# SIGUSR2 (poweroff), before TERM and KILL are sent to all processes, with a
+# 10 s timeout. vajra-init already syncs and remounts / read-only; module
+# cleanup is added here as phases land.

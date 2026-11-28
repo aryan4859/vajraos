@@ -1,0 +1,7 @@
+# /etc/vajra/config — VAJRA configuration, one key=value per line.
+# Managed with: vajra-config [-f /etc/vajra/config] set KEY VALUE
+# Keys are dot-separated [a-z0-9_] segments; values are printable ASCII.
+# Every key is optional: modules apply documented defaults when a key is
+# absent (modules/vajra-network/README.md, modules/vajra-firewall/README.md,
+# modules/vajra-security/README.md). Saving is atomic; corrupt lines are
+# skipped with a warning.

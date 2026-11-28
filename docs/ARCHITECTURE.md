@@ -29,12 +29,12 @@
 | Component | Directory | Responsibility | State |
 |---|---|---|---|
 | VAJRA Kernel | `kernel/` | Linux 6.12 LTS config, VAJRA device tree, patches | Not started |
-| VAJRA Core | `modules/vajra-core/` | PID 1 (`vajra-init`), supervision, logging, configuration | `vajra-init` done (host-tested) |
-| VAJRA Network | `modules/vajra-network/` | Interfaces, bridge, switch, Wi-Fi, routing, DHCP, DNS | Not started |
-| VAJRA Firewall | `modules/vajra-firewall/` | Netfilter rules, NAT, connection tracking | Not started |
-| VAJRA Security | `modules/vajra-security/` | DNS filtering, device visibility, access policies | Not started |
+| VAJRA Core | `modules/vajra-core/` | PID 1 (`vajra-init`), supervision, logging, configuration | `vajra-init` + `vajra-config` done (host-tested) |
+| VAJRA Network | `modules/vajra-network/` | Interfaces, bridge, switch, Wi-Fi, routing, DHCP, DNS | LAN/WAN logic done (host-tested); switch, VLAN, Wi-Fi in Phases 6–7 |
+| VAJRA Firewall | `modules/vajra-firewall/` | Netfilter rules, NAT, connection tracking | Ruleset generator done (host-tested) |
+| VAJRA Security | `modules/vajra-security/` | DNS filtering, device visibility, access policies | DNS filter + device list done (host-tested) |
 | VAJRA Control | `modules/vajra-control/`, `web/` | Admin API and lightweight web UI (LAN-only, authenticated) | Not started |
-| VAJRA Build | `toolchain/`, `scripts/`, `packaging/` | Cross toolchain, rootfs and image generation, validation | `vajra-fw` done |
+| VAJRA Build | `toolchain/`, `scripts/`, `packaging/` | Cross toolchain, rootfs and image generation, validation | `vajra-fw` done; cross toolchain in progress |
 
 ## Design rules
 - **Language:** C11 for VAJRA modules, built against musl and statically linked where that saves flash.

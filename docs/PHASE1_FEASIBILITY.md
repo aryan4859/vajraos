@@ -3,7 +3,7 @@
 *Secure the network. Control the flow.*
 
 Date: 2026-11-28 · Target: TP-Link TL-WR740N v6.1 · Scope: research only. No router access, no flashing.
-This report supersedes `docs/phase1-research.md`, which assumed an OpenWrt base.
+This report supersedes the earlier OpenWrt-based research notes (`docs/phase1-research.md`, removed from the tree in November 2026; this report is the record).
 
 **Classification:**
 - **VERIFIED**: confirmed from source code or a binary I inspected in this session.
@@ -200,4 +200,4 @@ Each phase ends with verifiable exit criteria. Hardware steps need your explicit
 1. Router label photo showing "Ver: 6.x".
 2. A **3.3 V USB-UART adapter** is required before Phase 5. A CH341A + SOIC-8 clip is strongly recommended for a full flash backup and as a last-resort recovery.
 3. Approval to install Ubuntu 24.04 in WSL2 on drive D: (C: has only about 10 GB free).
-4. What to do with the earlier OpenWrt research artefacts: `upstream.lock`, `config/variants.txt`, `scripts/build-ib.sh`, `scripts/check-image.sh`, `build/Dockerfile`, `out/`, `docs/phase1-research.md`.
+4. What to do with the earlier OpenWrt research artefacts: `upstream.lock`, `config/variants.txt`, `scripts/build-ib.sh`, `scripts/check-image.sh`, `build/Dockerfile`, `out/`, `docs/phase1-research.md` — **decided 2026-11-28: removed.**

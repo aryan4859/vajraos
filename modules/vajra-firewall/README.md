@@ -12,11 +12,13 @@ vajra-firewall [-f /etc/vajra/config] | iptables-restore
 | `network.wan.device` | WAN interface | `eth0` |
 | `firewall.wan_ping` | `1` answers ICMP echo on WAN (limited to 5/s) | `0` |
 | `firewall.forward.<name>` | Port forward `<tcp\|udp>,<wan-port>,<lan-ipv4>,<lan-port>` | none |
+| `firewall.block.<name>` | Block a LAN device by MAC (`aa:bb:cc:dd:ee:ff`) from reaching the internet | none |
 
 **Policy:**
 - INPUT and FORWARD default to DROP; OUTPUT is ACCEPT.
 - INVALID packets are dropped and ESTABLISHED/RELATED traffic is allowed.
 - LAN may reach the router and the WAN.
+- Blocked MACs are dropped in FORWARD on the LAN interface (used by `vajra-security` for per-device internet blocking).
 - On WAN, only DHCP client replies (and ping, if enabled) are accepted.
 - Traffic leaving the WAN is masqueraded.
 

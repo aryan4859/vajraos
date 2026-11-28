@@ -58,16 +58,16 @@ Planned stack:
 | 8 | Network & firewall services | **In progress:** `vajra-firewall` ruleset generator done (host-tested) |
 | 9 | Admin interface | Not started |
 | 10 | Security features | **In progress:** DNS filtering, device visibility, MAC blocking done (host-tested) |
-| 11 | Image validation & recovery documentation | Not started |
+| 11 | Image validation & recovery documentation | **In progress:** recovery/backup procedures documented ([docs/RECOVERY.md](docs/RECOVERY.md)); rehearsal needs hardware + approval |
 
 ## Repository layout
 
 ```
 VAJRA/
 ├── README.md
-├── LICENSE                  (pending: license not yet chosen)
+├── LICENSE                  MIT
 ├── docs/                    ARCHITECTURE, HARDWARE, BOOT_PROCESS, FLASH_LAYOUT,
-│                            SECURITY, DEVELOPMENT, PHASE1_FEASIBILITY (research record)
+│                            SECURITY, RECOVERY, DEVELOPMENT, PHASE1_FEASIBILITY (research record)
 ├── toolchain/               dev.Dockerfile (pinned Ubuntu 24.04); Phase 2: cross.Dockerfile,
 │                            versions.sh (pinned sources), build.sh (resumable), run-cross.sh
 ├── kernel/config/, patches/ Phase 4
@@ -81,13 +81,12 @@ VAJRA/
 ├── web/                     Phase 9
 ├── scripts/                 tplink-header.py (read-only header parser)
 ├── packaging/               vajra-fw: image builder/verifier (done)
-├── tests/                   toolchain/, vajra-core/, packaging/
+├── tests/                   toolchain/, vajra-core/, vajra-network/, vajra-firewall/,
+│                            vajra-security/, packaging/, scripts/
 └── output/                  build outputs and downloads (git-ignored)
 ```
 
 Empty directories hold a `.gitkeep` until their phase starts.
-
-Several files are left over from early OpenWrt-based research and are not part of VAJRA: `upstream.lock`, `config/`, `build/`, `scripts/build-ib.sh`, `scripts/check-image.sh`, `docs/phase1-research.md`. They are kept for reference until a decision is made to remove them.
 
 ## Building and testing
 
@@ -102,6 +101,7 @@ tests/vajra-firewall/test-firewall.sh               # ruleset, kernel acceptance
 tests/vajra-network/test-network.sh                 # validation, dnsmasq config, netlink apply, DHCP hook
 tests/vajra-security/test-security.sh               # DNS filter (live dnsmasq), device JSON
 tests/packaging/test-fw.sh                          # build vajra-fw and test it against stock firmware
+tests/scripts/test-tplink-header.sh                 # header parser against the genuine stock image (pinned download)
 packaging/vajra-fw verify image.bin                 # check any image before it goes near a router
 
 make -C modules/vajra-core CC=musl-gcc              # host build only
@@ -125,4 +125,4 @@ VAJRA targets a 2013-era 4 MB / 32 MB device. Its security features will be limi
 
 ## License
 
-Not yet chosen. Until a `LICENSE` file is added, no license is granted.
+MIT — see [`LICENSE`](LICENSE).

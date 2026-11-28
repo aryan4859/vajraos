@@ -19,6 +19,9 @@ CROSS=$X/cross
 SYSROOT=$CROSS/$TARGET
 JOBS=$(nproc)
 mkdir -p "$X"/{src,build,logs,stamps,work} "$SYSROOT/usr"
+# Stages look each other up by bare $TARGET- name (musl's configure searches
+# $CROSS_COMPILE-gcc on PATH), so keep the installed tools reachable.
+export PATH="$CROSS/bin:$PATH"
 
 log() { echo "[$(date +%H:%M:%S)] $*"; }
 
@@ -67,9 +70,9 @@ stage() { # name — stamps, logs and prunes; keeps the tree on failure
 	log "start  $name ($(date)) — detail in $X/logs/$name.log"
 	set +e
 	if [ "${VERBOSE:-0}" = 1 ]; then
-		"build_$name" 2>&1 | tee "$X/logs/$name.log"; rc=${PIPESTATUS[0]}
+		( set -e; "build_$name" ) 2>&1 | tee "$X/logs/$name.log"; rc=${PIPESTATUS[0]}
 	else
-		"build_$name" > "$X/logs/$name.log" 2>&1 &
+		( set -e; "build_$name" ) > "$X/logs/$name.log" 2>&1 &
 		pid=$!
 		while kill -0 $pid 2>/dev/null; do
 			sleep 60
@@ -103,6 +106,7 @@ build_binutils() {
 	../src/configure $COMMON --disable-werror --disable-gprofng
 	make -j$JOBS
 	make install-strip
+	for t in ld as ar ranlib strip; do test -x "$CROSS/bin/$TARGET-$t" || return 1; done
 }
 
 build_gcc1() {
@@ -117,6 +121,10 @@ build_gcc1() {
 		--disable-libssp --disable-libquadmath --disable-libatomic
 	make -j$JOBS
 	make install
+	test -x "$CROSS/bin/$TARGET-gcc" || return 1
+	# Freestanding smoke compile: no libc exists yet, -c only.
+	echo 'int vajra_smoke(void){return 42;}' > "$X/work/smoke.c"
+	"$CROSS/bin/$TARGET-gcc" -c "$X/work/smoke.c" -o "$X/work/smoke.o" || return 1
 }
 
 build_musl() {
@@ -128,6 +136,9 @@ build_musl() {
 	CROSS_COMPILE=$TARGET- ./configure --prefix=/usr
 	make -j$JOBS
 	make DESTDIR=$SYSROOT install
+	test -f "$SYSROOT/usr/lib/libc.a" || return 1
+	test -f "$SYSROOT/usr/lib/crt1.o" || return 1
+	test -f "$SYSROOT/usr/include/stdio.h" || return 1
 }
 
 build_headers() {
@@ -136,6 +147,10 @@ build_headers() {
 	cd "$X/build/linux/src"
 	# Sanitized kernel UAPI headers (asm/mips) for userland: rtnetlink etc.
 	make -j$JOBS ARCH=mips headers_install INSTALL_HDR_PATH=$SYSROOT/usr
+	# linux/if_link.h is what vajra-network builds against; asm/sgidefs.h
+	# proves the mips arch was installed (it does not exist on x86).
+	test -f "$SYSROOT/usr/include/linux/if_link.h" || return 1
+	test -f "$SYSROOT/usr/include/asm/sgidefs.h" || return 1
 }
 
 build_gcc2() {
@@ -147,6 +162,10 @@ build_gcc2() {
 		--disable-libsanitizer --disable-libquadmath
 	make -j$JOBS
 	make install
+	# Full static link against the sysroot (libc + crt), no emulation here:
+	# the selftest stage runs it under qemu.
+	echo 'int main(void){return 42;}' > "$X/work/smoke2.c"
+	"$CROSS/bin/$TARGET-gcc" -static -o "$X/work/smoke2" "$X/work/smoke2.c" || return 1
 }
 
 build_selftest() {
