@@ -1,0 +1,9 @@
+# Mixed-format third-party list (untrusted)
+ads.example
+0.0.0.0 tracker.example
+127.0.0.1 Malware.Example.   # uppercase + trailing dot are normalised
+ads.example
+not a domain at all
+bad_underscore.example
+-leading.example
+singlelabel

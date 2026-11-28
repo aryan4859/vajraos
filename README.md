@@ -56,7 +56,8 @@ Planned stack:
 | 5 | First bootable image (RAM boot over serial first) | **In progress:** `vajra-fw` image builder/verifier written; it verifies TP-Link's genuine firmware |
 | 6–7 | Ethernet / switch, Wi-Fi | Not started (needs kernel + hardware); `vajra-network` LAN/WAN logic host-tested |
 | 8 | Network & firewall services | **In progress:** `vajra-firewall` ruleset generator done (host-tested) |
-| 9–10 | Admin interface, security features | Not started |
+| 9 | Admin interface | Not started |
+| 10 | Security features | **In progress:** DNS filtering, device visibility, MAC blocking done (host-tested) |
 | 11 | Image validation & recovery documentation | Not started |
 
 ## Repository layout
@@ -74,7 +75,7 @@ VAJRA/
 │   ├── vajra-core/          vajra-init (PID 1) + vajra-config (config store), host-tested
 │   ├── vajra-network/       LAN/WAN via rtnetlink, dnsmasq config, DHCP hook (host-tested)
 │   ├── vajra-firewall/      ruleset generator, host-tested
-│   ├── vajra-security/      Phase 10
+│   ├── vajra-security/      DNS filtering, device list (host-tested)
 │   └── vajra-control/       Phase 9
 ├── web/                     Phase 9
 ├── scripts/                 tplink-header.py (read-only header parser)
@@ -97,6 +98,7 @@ tests/vajra-core/test-init.sh                       # build vajra-init against m
 tests/vajra-core/test-config.sh                     # vajra-config store and CLI
 tests/vajra-firewall/test-firewall.sh               # ruleset, kernel acceptance, fail-closed cases
 tests/vajra-network/test-network.sh                 # validation, dnsmasq config, netlink apply, DHCP hook
+tests/vajra-security/test-security.sh               # DNS filter (live dnsmasq), device JSON
 tests/packaging/test-fw.sh                          # build vajra-fw and test it against stock firmware
 packaging/vajra-fw verify image.bin                 # check any image before it goes near a router
 

@@ -20,6 +20,7 @@ ln -sf $NW /tmp/vajra-dhcp-hook; HOOK=/tmp/vajra-dhcp-hook
 
 # --- dnsmasq config ---
 $NW -f $D/static.conf dnsmasq-conf > /tmp/d.conf && diff -u $D/static.dnsmasq.expected /tmp/d.conf && pass "dnsmasq config matches expected" || bad "dnsmasq config"
+mkdir -p /tmp/dnsmasq.d   # created by rc.boot on the router
 dnsmasq --test -C /tmp/d.conf 2>&1 | grep -q "syntax check OK" && pass "dnsmasq accepts config (--test)" || bad "dnsmasq rejected config"
 : > /tmp/empty.conf
 $NW -f /tmp/empty.conf dnsmasq-conf | grep -q "^resolv-file=/tmp/resolv.conf.wan" && pass "DHCP WAN default uses resolv file from hook" || bad "default dnsmasq"

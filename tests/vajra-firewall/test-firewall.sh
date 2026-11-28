@@ -44,6 +44,14 @@ closed "duplicate WAN port"    "$(printf "firewall.forward.a=tcp,80,192.168.1.2,
 closed "injection in device"   "network.wan.device=eth0 -j ACCEPT"
 closed "LAN == WAN"            "$(printf "network.lan.device=eth0\nnetwork.wan.device=eth0")"
 closed "wan_ping not 0/1"      "firewall.wan_ping=yes"
+closed "bad MAC"               "firewall.block.kid=aa:bb:cc:dd:ee"
+closed "MAC injection"         "firewall.block.kid=aa:bb:cc:dd:ee:ff -j ACCEPT"
+# Device blocking (access control).
+printf "firewall.block.kid=AA:BB:CC:DD:EE:01\n" > /tmp/blk.conf
+out=$($FW -f /tmp/blk.conf)
+grep -q -- "-A FORWARD -i br-lan -m mac --mac-source aa:bb:cc:dd:ee:01 -j DROP" <<<"$out" && pass "MAC block rule (normalised lowercase)" || bad "MAC block rule"
+[ "$(grep -n -- "--mac-source" <<<"$out" | cut -d: -f1)" -lt "$(grep -n -- "-A FORWARD -m conntrack --ctstate RELATED" <<<"$out" | cut -d: -f1)" ] && pass "MAC block precedes ESTABLISHED accept" || bad "MAC block order"
+iptables-restore --test <<<"$out" && pass "kernel accepts MAC block ruleset" || bad "MAC block ruleset rejected"
 # Same port on different protocols is legitimate.
 printf "firewall.forward.a=tcp,53,192.168.1.2,53\nfirewall.forward.b=udp,53,192.168.1.2,53\n" > /tmp/ok.conf
 $FW -f /tmp/ok.conf >/dev/null && pass "tcp and udp may share a port" || bad "tcp/udp same port rejected"

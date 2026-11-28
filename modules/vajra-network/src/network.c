@@ -227,7 +227,8 @@ static void dnsmasq_conf(const struct netcfg *n)
 	       "stop-dns-rebind\n"
 	       "local=/lan/\n"
 	       "domain=lan\n"
-	       "cache-size=150\n", n->lan_dev);
+	       "cache-size=150\n"
+	       "conf-dir=/tmp/dnsmasq.d,*.conf\n", n->lan_dev);
 	if (n->ndns) {
 		printf("no-resolv\n");
 		for (int i = 0; i < n->ndns; i++)

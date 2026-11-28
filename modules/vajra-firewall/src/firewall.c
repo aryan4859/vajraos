@@ -13,6 +13,7 @@
  *   network.wan.device        WAN interface (default eth0)
  *   firewall.wan_ping         1 = answer ICMP echo on WAN (rate limited), default 0
  *   firewall.forward.<name>   port forward: <tcp|udp>,<wan-port>,<lan-ipv4>,<lan-port>
+ *   firewall.block.<name>     block a LAN device from the internet by MAC address
  */
 #include <arpa/inet.h>
 #include <stdio.h>
@@ -24,6 +25,7 @@
 #include "../../vajra-core/src/validate.h"
 
 #define FWD_PREFIX "firewall.forward."
+#define BLOCK_PREFIX "firewall.block."
 
 struct forward {
 	const char *name;
@@ -114,6 +116,21 @@ int main(int argc, char **argv)
 			}
 		nfw++;
 	}
+
+	char (*macs)[18] = calloc(c.n ? c.n : 1, sizeof *macs);
+	size_t nmac = 0;
+	if (!macs)
+		return 1;
+	for (size_t i = 0; i < c.n; i++) {
+		if (strncmp(c.e[i].key, BLOCK_PREFIX, strlen(BLOCK_PREFIX)))
+			continue;
+		if (parse_mac(c.e[i].value, macs[nmac])) {
+			fprintf(stderr, "vajra-firewall: %s: expected a MAC address aa:bb:cc:dd:ee:ff\n", c.e[i].key);
+			bad = 1;
+			continue;
+		}
+		nmac++;
+	}
 	if (bad)
 		return 1; /* fail closed: print nothing */
 
@@ -128,8 +145,11 @@ int main(int argc, char **argv)
 	       "-A INPUT -i %s -p udp --sport 67 --dport 68 -j ACCEPT\n", lan, wan);
 	if (!strcmp(ping, "1"))
 		printf("-A INPUT -i %s -p icmp --icmp-type echo-request -m limit --limit 5/second -j ACCEPT\n", wan);
-	printf("-A FORWARD -m conntrack --ctstate INVALID -j DROP\n"
-	       "-A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n"
+	printf("-A FORWARD -m conntrack --ctstate INVALID -j DROP\n");
+	/* Before ESTABLISHED so a newly blocked device loses existing connections too. */
+	for (size_t i = 0; i < nmac; i++)
+		printf("-A FORWARD -i %s -m mac --mac-source %s -j DROP\n", lan, macs[i]);
+	printf("-A FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT\n"
 	       "-A FORWARD -i %s -o %s -j ACCEPT\n", lan, wan);
 	for (size_t i = 0; i < nfw; i++)
 		printf("-A FORWARD -i %s -o %s -p %s -d %s --dport %u -m conntrack --ctstate DNAT -j ACCEPT\n",
@@ -147,6 +167,7 @@ int main(int argc, char **argv)
 	       "COMMIT\n", wan);
 
 	free(fw);
+	free(macs);
 	cfg_free(&c);
 	return fflush(stdout) ? 1 : 0;
 }

@@ -1,0 +1,5 @@
+1767225600 aa:bb:cc:dd:ee:01 192.168.1.100 laptop 01:aa:bb:cc:dd:ee:01
+1767225700 AA:BB:CC:DD:EE:02 192.168.1.101 * *
+1767225800 aa:bb:cc:dd:ee:03 192.168.1.102 evil"\name *
+garbage line
+1767225900 zz:bb:cc:dd:ee:04 192.168.1.103 badmac *
