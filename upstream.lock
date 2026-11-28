@@ -1,0 +1,9 @@
+# Verified in Phase 1 (docs/phase1-research.md). Sourced by scripts.
+OPENWRT_TAG=v19.07.10
+OPENWRT_COMMIT=d03dc49943db1d02ff89e056a18eefe5e2d51dec
+TARGET=ar71xx
+SUBTARGET=tiny
+PROFILE=tl-wr740n-v6
+IMAGE_SIZE_KIB=3904
+IB_URL=https://downloads.openwrt.org/releases/19.07.10/targets/ar71xx/tiny/openwrt-imagebuilder-19.07.10-ar71xx-tiny.Linux-x86_64.tar.xz
+IB_SHA256=875ac28700b4b7c7f9c700268794bcc1e00f3937823088d4274fe09925b10045

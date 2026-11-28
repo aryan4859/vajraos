@@ -1,0 +1,6 @@
+# Test services: <name> <absolute-path> [args...]
+steady   /bin/sleep 1000
+flappy   /bin/false
+orphaner /etc/vajra/orphaner.sh
+bad      relative/command
+trigger  /etc/vajra/trigger.sh

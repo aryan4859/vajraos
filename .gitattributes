@@ -1,0 +1,3 @@
+# Scripts run on Linux targets; CRLF would break shebangs.
+* text=auto eol=lf
+*.bin binary
