@@ -50,7 +50,7 @@ Planned stack:
 | Phase | Area | State |
 |---|---|---|
 | 1 | Hardware research & feasibility | Done ([report](docs/PHASE1_FEASIBILITY.md)) |
-| 2 | MIPS cross-compilation toolchain | Not started |
+| 2 | MIPS cross-compilation toolchain | **In progress:** builder, pinned sources and exit test written (`toolchain/`, `tests/toolchain/`); first full build pending |
 | 3 | Minimal root filesystem | **In progress:** `vajra-init` (PID 1) written and tested on the host |
 | 4 | Kernel build & device tree | Not started |
 | 5 | First bootable image (RAM boot over serial first) | **In progress:** `vajra-fw` image builder/verifier written; it verifies TP-Link's genuine firmware |
@@ -68,7 +68,8 @@ VAJRA/
 ├── LICENSE                  (pending: license not yet chosen)
 ├── docs/                    ARCHITECTURE, HARDWARE, BOOT_PROCESS, FLASH_LAYOUT,
 │                            SECURITY, DEVELOPMENT, PHASE1_FEASIBILITY (research record)
-├── toolchain/               dev.Dockerfile (pinned Ubuntu 24.04); cross toolchain in Phase 2
+├── toolchain/               dev.Dockerfile (pinned Ubuntu 24.04); Phase 2: cross.Dockerfile,
+│                            versions.sh (pinned sources), build.sh (resumable), run-cross.sh
 ├── kernel/config/, patches/ Phase 4
 ├── rootfs/                  init/ etc/ bin/ sbin/ lib/ usr/  (etc/vajra: default hostname, services)
 ├── modules/
@@ -80,7 +81,7 @@ VAJRA/
 ├── web/                     Phase 9
 ├── scripts/                 tplink-header.py (read-only header parser)
 ├── packaging/               vajra-fw: image builder/verifier (done)
-├── tests/                   vajra-core/, packaging/
+├── tests/                   toolchain/, vajra-core/, packaging/
 └── output/                  build outputs and downloads (git-ignored)
 ```
 
@@ -94,6 +95,7 @@ Requirements: Docker. On Windows, use Git Bash or WSL2.
 
 ```sh
 tests/run-all.sh                                    # every suite below
+tests/toolchain/test-toolchain.sh                   # build the mips-linux-musl toolchain (first run ~1 h, resumable) and prove it under qemu-mips
 tests/vajra-core/test-init.sh                       # build vajra-init against musl and run its PID 1 tests
 tests/vajra-core/test-config.sh                     # vajra-config store and CLI
 tests/vajra-firewall/test-firewall.sh               # ruleset, kernel acceptance, fail-closed cases
@@ -103,7 +105,7 @@ tests/packaging/test-fw.sh                          # build vajra-fw and test it
 packaging/vajra-fw verify image.bin                 # check any image before it goes near a router
 
 make -C modules/vajra-core CC=musl-gcc              # host build only
-make -C modules/vajra-core CC=mips-linux-musl-gcc   # target build (needs the Phase 2 toolchain)
+toolchain/run-cross.sh make -C modules/vajra-core CC=mips-linux-musl-gcc   # target build (Phase 2 toolchain, in Docker volume vajra-cross)
 ```
 
 ## Hardware safety rules

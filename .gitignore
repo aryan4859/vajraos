@@ -6,5 +6,6 @@ modules/vajra-firewall/vajra-firewall
 modules/vajra-network/vajra-network
 modules/vajra-security/vajra-security
 tests/vajra-core/last-run.log
+tests/toolchain/last-build.log
 packaging/vajra-fw
 packaging/md5_test
