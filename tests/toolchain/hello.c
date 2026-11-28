@@ -8,6 +8,6 @@
 
 int main(void)
 {
-	printf("hello vajra: IFLA_NUM=%d\n", IFLA_NUM);
+	printf("hello vajra: IFLA_IFNAME=%d\n", IFLA_IFNAME);
 	return 0;
 }

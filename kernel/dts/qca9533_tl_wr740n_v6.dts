@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * TP-Link TL-WR740N v6 / v6.1 — hardware ID 0x07400006 (shared with the
+ * WR741ND v6). VAJRA board file.
+ *
+ * GPIO map, memory and flash layout are the verified facts in
+ * docs/HARDWARE.md and docs/FLASH_LAYOUT.md. LEDs and buttons are active-low.
+ * The kernel + rootfs split inside "firmware" is provisional until the
+ * kernel size is measured (Phase 4); ROOTFS_OFS is then fixed per release.
+ */
+/dts-v1/;
+
+#include "qca9533.dtsi"
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+
+/ {
+	compatible = "tplink,tl-wr740n-v6", "qca,qca9533";
+	model = "TP-Link TL-WR740N v6";
+
+	aliases {
+		serial0 = &uart0;
+	};
+
+	chosen {
+		bootargs = "console=ttyS0,115200n8 earlycon";
+		stdout-path = &uart0;
+	};
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x80000000 0x02000000>;	/* 32 MB DDR1 */
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led_system: system {
+			label = "green:system";
+			gpios = <&gpio 1 GPIO_ACTIVE_LOW>;
+		};
+
+		led_wan_orange: wan-orange {
+			label = "orange:wan";
+			gpios = <&gpio 2 GPIO_ACTIVE_LOW>;
+		};
+
+		led_qss: qss {
+			label = "green:qss";
+			gpios = <&gpio 3 GPIO_ACTIVE_LOW>;
+		};
+
+		led_wan_green: wan-green {
+			label = "green:wan";
+			gpios = <&gpio 4 GPIO_ACTIVE_LOW>;
+		};
+
+		led_lan4: lan4 {
+			label = "green:lan4";
+			gpios = <&gpio 11 GPIO_ACTIVE_LOW>;
+		};
+
+		led_wlan: wlan {
+			label = "green:wlan";
+			gpios = <&gpio 13 GPIO_ACTIVE_LOW>;
+		};
+
+		led_lan3: lan3 {
+			label = "green:lan3";
+			gpios = <&gpio 14 GPIO_ACTIVE_LOW>;
+		};
+
+		led_lan2: lan2 {
+			label = "green:lan2";
+			gpios = <&gpio 15 GPIO_ACTIVE_LOW>;
+		};
+
+		led_lan1: lan1 {
+			label = "green:lan1";
+			gpios = <&gpio 16 GPIO_ACTIVE_LOW>;
+		};
+	};
+
+	keys {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
+
+		button-reset {
+			label = "reset";
+			linux,code = <KEY_RESTART>;
+			gpios = <&gpio 12 GPIO_ACTIVE_LOW>;
+			debounce-interval = <60>;
+		};
+
+		button-wifi {
+			label = "wifi";
+			linux,code = <KEY_RFKILL>;
+			gpios = <&gpio 17 GPIO_ACTIVE_LOW>;
+			debounce-interval = <60>;
+		};
+	};
+};
+
+&uart0 {
+	status = "okay";
+};
+
+&gpio {
+	status = "okay";
+};
+
+&spi {
+	status = "okay";
+	num-cs = <1>;
+
+	flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <25000000>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "u-boot";
+				reg = <0x000000 0x020000>;
+				read-only;	/* holds the MAC; never write */
+			};
+
+			firmware@20000 {
+				label = "firmware";
+				reg = <0x020000 0x3c0000>;
+
+				compatible = "fixed-partitions";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				/* Provisional split until the kernel size is
+				 * measured in Phase 4. */
+				kernel@0 {
+					label = "kernel";
+					reg = <0x0 0x100000>;
+				};
+
+				rootfs@100000 {
+					label = "rootfs";
+					reg = <0x100000 0x2c0000>;
+				};
+			};
+
+			config@3e0000 {
+				label = "mib0";
+				reg = <0x3e0000 0x010000>;
+				read-only;	/* TP-Link block; untouched until dumped */
+			};
+
+			art@3f0000 {
+				label = "art";
+				reg = <0x3f0000 0x010000>;
+				read-only;	/* Wi-Fi calibration; never write */
+			};
+		};
+	};
+};

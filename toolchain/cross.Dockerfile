@@ -7,7 +7,7 @@ FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
       build-essential wget ca-certificates xz-utils \
-      bison flex gawk m4 texinfo file rsync \
+      bison flex gawk m4 texinfo file rsync bc \
       libgmp-dev libmpfr-dev libmpc-dev libisl-dev zlib1g-dev libzstd-dev \
-      qemu-user \
+      squashfs-tools qemu-user qemu-system-mips \
     && rm -rf /var/lib/apt/lists/*

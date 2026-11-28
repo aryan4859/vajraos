@@ -50,9 +50,9 @@ Planned stack:
 | Phase | Area | State |
 |---|---|---|
 | 1 | Hardware research & feasibility | Done ([report](docs/PHASE1_FEASIBILITY.md)) |
-| 2 | MIPS cross-compilation toolchain | **In progress:** builder, pinned sources and exit test written (`toolchain/`, `tests/toolchain/`); first full build pending |
-| 3 | Minimal root filesystem | **In progress:** `vajra-init` (PID 1) written and tested on the host |
-| 4 | Kernel build & device tree | Not started |
+| 2 | MIPS cross-compilation toolchain | **Done:** binutils 2.47 + GCC 14.4.0 + musl 1.2.6 + Linux 6.12.119 headers → `mips-linux-musl` (24Kc, soft-float, BE); static binary proven under `qemu-mips -cpu 24Kc`, vajra-init cross-builds ([tests/toolchain](tests/toolchain/test-toolchain.sh)) |
+| 3 | Minimal root filesystem | **In progress:** BusyBox 1.38.0 pinned + rootfs builder written (`rootfs/build.sh`); QEMU-malta boot test pending the Phase 4 kernel |
+| 4 | Kernel build & device tree | **In progress:** mainline 6.12.119 + VAJRA QCA9533 device tree and console-first config written (`kernel/`); first cross build pending |
 | 5 | First bootable image (RAM boot over serial first) | **In progress:** `vajra-fw` image builder/verifier written; it verifies TP-Link's genuine firmware |
 | 6–7 | Ethernet / switch, Wi-Fi | Not started (needs kernel + hardware); `vajra-network` LAN/WAN logic host-tested |
 | 8 | Network & firewall services | **In progress:** `vajra-firewall` ruleset generator done (host-tested) |
@@ -81,7 +81,7 @@ VAJRA/
 ├── web/                     Phase 9
 ├── scripts/                 tplink-header.py (read-only header parser)
 ├── packaging/               vajra-fw: image builder/verifier (done)
-├── tests/                   toolchain/, vajra-core/, vajra-network/, vajra-firewall/,
+├── tests/                   toolchain/, kernel/, vajra-core/, vajra-network/, vajra-firewall/,
 │                            vajra-security/, packaging/, scripts/
 └── output/                  build outputs and downloads (git-ignored)
 ```
@@ -95,6 +95,7 @@ Requirements: Docker. On Windows, use Git Bash or WSL2.
 ```sh
 tests/run-all.sh                                    # every suite below
 tests/toolchain/test-toolchain.sh                   # build the mips-linux-musl toolchain (first run ~1 h, resumable) and prove it under qemu-mips
+tests/kernel/test-boot.sh                           # rootfs boots to a shell under QEMU malta, big-endian (first run builds a malta kernel)
 tests/vajra-core/test-init.sh                       # build vajra-init against musl and run its PID 1 tests
 tests/vajra-core/test-config.sh                     # vajra-config store and CLI
 tests/vajra-firewall/test-firewall.sh               # ruleset, kernel acceptance, fail-closed cases

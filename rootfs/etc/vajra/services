@@ -1,3 +1,8 @@
 # VAJRA services supervised by vajra-init.
 # Format: <name> <absolute-path> [args...]   (no shell, no quoting, no PATH lookup)
 # Services are added here as each phase lands.
+
+# Serial console shell for hardware bring-up and the QEMU malta boot test.
+# Remove before any real deployment: it is an unauthenticated shell. The
+# authenticated interface is Phase 9.
+console /bin/sh

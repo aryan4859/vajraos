@@ -5,7 +5,7 @@
 - All builds run in pinned containers: `toolchain/dev.Dockerfile` (Ubuntu 24.04 by digest).
 - Keep build trees on a Linux filesystem (container volume or WSL ext4), not `/mnt/c` or `/mnt/d`. NTFS breaks case sensitivity and symlinks.
 - **Disk:** Docker's disk image currently sits on C:, which has about 9 GB free. Move it to D: before the toolchain and kernel builds: Docker Desktop → Settings → Resources → Advanced → Disk image location.
-- **Phase 2 toolchain:** `tests/toolchain/test-toolchain.sh` builds it (binutils/GCC/musl, ~1 h first run, resumable) into the docker volume `vajra-cross`; use it via `toolchain/run-cross.sh <command>`.
+- **Phase 2 toolchain:** built and proven (`tests/toolchain/test-toolchain.sh`; resumable) into the docker volume `vajra-cross`; use it via `toolchain/run-cross.sh <command>`.
 
 ## Tests
 

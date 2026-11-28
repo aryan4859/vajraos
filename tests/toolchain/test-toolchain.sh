@@ -26,7 +26,7 @@ if ! docker run --rm -v "$ROOT:/src:ro" -v "$VOL:/x" $IMG bash /src/toolchain/bu
 fi
 
 check() { # output pattern name
-	if grep -qE "$2" <<<"$1"; then
+	if grep -qE -- "$2" <<<"$1"; then
 		echo "PASS $3"
 	else
 		echo "FAIL $3 (missing: $2)"
@@ -59,7 +59,7 @@ out=$(docker run --rm -v "$VOL:/x" -v "$ROOT:/src:ro" $IMG sh -c \
 check "$out" "ELF 32-bit MSB executable, MIPS" "big-endian MIPS executable"
 check "$out" "statically linked" "statically linked"
 check "$out" "Soft float" "soft-float (24Kc has no FPU)"
-check "$out" "hello vajra: IFLA_NUM=[0-9]+" "runs under qemu-mips -cpu 24Kc"
+check "$out" "hello vajra: IFLA_IFNAME=[0-9]+" "runs under qemu-mips -cpu 24Kc"
 
 # 3. The module this toolchain exists for: vajra-core builds for the target,
 #    and vajra-init refuses to run as anything but PID 1 — under qemu too.

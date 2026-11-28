@@ -158,7 +158,13 @@ build_gcc2() {
 	tar -C "$X/build/gcc2/src" --strip-components=1 -xf "$X/src/gcc-$GCC_VER.tar.xz"
 	cd "$X/build/gcc2/out"
 	# The real compiler against the musl sysroot. C only: VAJRA modules are C.
+	# --with-build-sysroot: our sysroot is exactly $prefix/$target, so configure
+	# bakes a relocatable sysroot into the compiler; the build-tree xgcc then
+	# resolves it inside the build dir and target libgcc misses musl's headers.
+	# Pin the build-phase sysroot to the real one; --with-sysroot governs the
+	# installed compiler.
 	../src/configure $COMMON --enable-languages=c \
+		--with-build-sysroot=$SYSROOT \
 		--disable-libsanitizer --disable-libquadmath
 	make -j$JOBS
 	make install
