@@ -1,4 +1,10 @@
-# vajra-core: `vajra-init` (PID 1)
+# vajra-core
+
+Two programs:
+- `vajra-init`: the PID 1 init process, described below.
+- `vajra-config`: the configuration store, described at the end.
+
+## `vajra-init` (PID 1)
 
 VAJRA's init process. Written in C11, no dependencies beyond libc (musl).
 
@@ -19,10 +25,26 @@ There is no shell, no quoting and no `PATH` lookup. Lines that are invalid are l
 
 Logs go to `/dev/kmsg` (read with `dmesg`), or to stderr when `/dev/kmsg` is unavailable. Signals are handled synchronously with `sigtimedwait()`; there are no async signal handlers.
 
-Build and test:
+## `vajra-config` (configuration store)
+
+`/etc/vajra/config` holds `key=value` lines.
+- **Keys:** dot-separated `[a-z0-9_]` segments, up to 63 chars, e.g. `network.lan.device`.
+- **Values:** printable ASCII, up to 255 chars.
+- **Saving:** atomic (temp file, `fsync`, `rename`, `fsync` of the directory), mode `0600`.
+- **Loading:** corrupt lines are skipped with a warning; if a key appears twice, the last one wins.
+
+```
+vajra-config [-f FILE] show | get KEY | set KEY VALUE | unset KEY
+# exit: 0 ok, 1 not found, 2 invalid, 3 I/O error
+```
+
+Other modules link `src/config.c` directly (see `modules/vajra-firewall/Makefile`).
+
+## Build and test
 
 ```
 make CC=musl-gcc               # host build
 make CC=mips-linux-musl-gcc    # target build, once the Phase 2 toolchain exists
-tests/vajra-core/test-init.sh  # runs it as real PID 1 in a container
+tests/vajra-core/test-init.sh    # runs vajra-init as real PID 1 in a container
+tests/vajra-core/test-config.sh  # vajra-config store and CLI
 ```

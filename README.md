@@ -54,8 +54,9 @@ Planned stack:
 | 3 | Minimal root filesystem | **In progress:** `vajra-init` (PID 1) written and tested on the host |
 | 4 | Kernel build & device tree | Not started |
 | 5 | First bootable image (RAM boot over serial first) | **In progress:** `vajra-fw` image builder/verifier written; it verifies TP-Link's genuine firmware |
-| 6–7 | Ethernet / switch, Wi-Fi | Not started |
-| 8–10 | Network & firewall services, admin interface, security features | Not started |
+| 6–7 | Ethernet / switch, Wi-Fi | Not started (needs kernel + hardware); `vajra-network` LAN/WAN logic host-tested |
+| 8 | Network & firewall services | **In progress:** `vajra-firewall` ruleset generator done (host-tested) |
+| 9–10 | Admin interface, security features | Not started |
 | 11 | Image validation & recovery documentation | Not started |
 
 ## Repository layout
@@ -70,9 +71,9 @@ VAJRA/
 ├── kernel/config/, patches/ Phase 4
 ├── rootfs/                  init/ etc/ bin/ sbin/ lib/ usr/  (etc/vajra: default hostname, services)
 ├── modules/
-│   ├── vajra-core/          vajra-init, PID 1 (done, host-tested)
-│   ├── vajra-network/       Phase 6–8
-│   ├── vajra-firewall/      Phase 8
+│   ├── vajra-core/          vajra-init (PID 1) + vajra-config (config store), host-tested
+│   ├── vajra-network/       LAN/WAN via rtnetlink, dnsmasq config, DHCP hook (host-tested)
+│   ├── vajra-firewall/      ruleset generator, host-tested
 │   ├── vajra-security/      Phase 10
 │   └── vajra-control/       Phase 9
 ├── web/                     Phase 9
@@ -91,7 +92,11 @@ Several files are left over from early OpenWrt-based research and are not part o
 Requirements: Docker. On Windows, use Git Bash or WSL2.
 
 ```sh
+tests/run-all.sh                                    # every suite below
 tests/vajra-core/test-init.sh                       # build vajra-init against musl and run its PID 1 tests
+tests/vajra-core/test-config.sh                     # vajra-config store and CLI
+tests/vajra-firewall/test-firewall.sh               # ruleset, kernel acceptance, fail-closed cases
+tests/vajra-network/test-network.sh                 # validation, dnsmasq config, netlink apply, DHCP hook
 tests/packaging/test-fw.sh                          # build vajra-fw and test it against stock firmware
 packaging/vajra-fw verify image.bin                 # check any image before it goes near a router
 

@@ -5,12 +5,15 @@ CFLAGS  ?= -Os
 CFLAGS  += -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror
 LDFLAGS ?= -static -s
 
-SRC = src/init.c src/service.c src/log.c
+all: vajra-init vajra-config
 
-vajra-init: $(SRC) src/log.h src/service.h
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(SRC)
+vajra-init: src/init.c src/service.c src/log.c src/log.h src/service.h
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ src/init.c src/service.c src/log.c
+
+vajra-config: src/vajra-config.c src/config.c src/config.h
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ src/vajra-config.c src/config.c
 
 clean:
-	rm -f vajra-init
+	rm -f vajra-init vajra-config
 
-.PHONY: clean
+.PHONY: all clean
