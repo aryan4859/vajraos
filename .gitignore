@@ -1,3 +1,6 @@
-out/
+output/*
+!output/.gitkeep
 modules/vajra-core/vajra-init
 tests/vajra-core/last-run.log
+packaging/vajra-fw
+packaging/md5_test

@@ -1,0 +1,3 @@
+# VAJRA services supervised by vajra-init.
+# Format: <name> <absolute-path> [args...]   (no shell, no quoting, no PATH lookup)
+# Services are added here as each phase lands.

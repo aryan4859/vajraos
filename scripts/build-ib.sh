@@ -4,7 +4,7 @@
 #   docker run --rm -v D:/vajraos:/vajra vajra-build:1907 /vajra/scripts/build-ib.sh
 set -euo pipefail
 R=/vajra; . "$R/upstream.lock"
-OUT="$R/out/build"; DL="$R/out/dl"; TB="$DL/$(basename "$IB_URL")"
+OUT="$R/output/build"; DL="$R/output/dl"; TB="$DL/$(basename "$IB_URL")"
 mkdir -p "$OUT" "$DL"
 
 [ -f "$TB" ] || { wget -q -O "$TB.part" "$IB_URL"; mv "$TB.part" "$TB"; }
