@@ -29,5 +29,6 @@ Nothing lands in the repo: build state lives in the Docker volume.
 
 ## Phase 3 exit (docs/DEVELOPMENT.md)
 
-Boots to a shell under QEMU malta (big-endian) — pending the Phase 4 kernel;
-`tests/kernel/` will run that boot and check the vajra-init + BusyBox banner.
+Boots to a shell under QEMU malta (big-endian) — **met**: `tests/kernel/test-boot.sh`
+is 7/7 (kernel banner, vajra-init as PID 1, hostname from config, rc.boot,
+console shell service, BusyBox prompt, 90 s soak).

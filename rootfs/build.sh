@@ -81,6 +81,10 @@ mkdir -p "$STAGE/sbin" "$STAGE/usr/sbin" "$STAGE/dev" "$STAGE/proc" \
 	"$STAGE/sys" "$STAGE/tmp" "$STAGE/root"
 install -m755 /src/modules/vajra-core/vajra-init "$STAGE/sbin/vajra-init"
 ln -sf vajra-init "$STAGE/sbin/init"      # flash boot: kernel runs /sbin/init
+# The kernel's initramfs entrypoint is /init as a FILE. Remove any leftover
+# directory of that name before linking (ln into an existing dir would
+# otherwise create init/init and leave the entrypoint a directory).
+rm -rf "$STAGE/init"
 ln -sf sbin/init "$STAGE/init"             # initramfs boot: kernel runs /init
 install -m755 /src/modules/vajra-core/vajra-config "$STAGE/usr/sbin/vajra-config"
 chmod 755 "$STAGE/etc/vajra/rc.boot" "$STAGE/etc/vajra/rc.shutdown"

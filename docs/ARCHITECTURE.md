@@ -28,7 +28,7 @@
 
 | Component | Directory | Responsibility | State |
 |---|---|---|---|
-| VAJRA Kernel | `kernel/` | Linux 6.12 LTS config, VAJRA device tree, patches | Not started |
+| VAJRA Kernel | `kernel/` | Linux 6.12 LTS config, VAJRA device tree, patches | Built and measured: console-first 6.12.119, `kernel.lzma` 1.31 MB + 979 KB rootfs inside the 3.75 MB budget |
 | VAJRA Core | `modules/vajra-core/` | PID 1 (`vajra-init`), supervision, logging, configuration | `vajra-init` + `vajra-config` done (host-tested) |
 | VAJRA Network | `modules/vajra-network/` | Interfaces, bridge, switch, Wi-Fi, routing, DHCP, DNS | LAN/WAN logic done (host-tested); switch, VLAN, Wi-Fi in Phases 6–7 |
 | VAJRA Firewall | `modules/vajra-firewall/` | Netfilter rules, NAT, connection tracking | Ruleset generator done (host-tested) |

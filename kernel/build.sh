@@ -21,7 +21,10 @@ X=${X:-/x}
 K=$X/kernel
 OUT=$K/out
 JOBS=$(nproc)
-ROOTFS_DIR=${ROOTFS_DIR:-${1:-}}     # env var or first argument; set = initramfs build (Phase 5)
+arg=${1-}                                  # first argument (empty when absent, for set -u)
+ROOTFS_DIR=${ROOTFS_DIR:-${arg#ROOTFS_DIR=}}   # env var, plain arg, or NAME=VALUE arg
+INITRAMFS_SUFFIX=""
+if [ -n "$ROOTFS_DIR" ]; then INITRAMFS_SUFFIX="-initramfs"; fi
 DTB_NAME=qca9533_tl_wr740n_v6
 mkdir -p "$K/src" "$K/out" "$K/logs"
 
@@ -82,18 +85,18 @@ OBJFLAGS="--remove-section=.reginfo --remove-section=.mdebug --remove-section=.c
 	--remove-section=.MIPS.options"
 $TARGET-objcopy -O binary $OBJFLAGS vmlinux "$OUT/vmlinux.bin"
 cat "$OUT/vmlinux.bin" "$DTB" > "$OUT/vmlinux-dtb.bin"
-xz --format=lzma -9e -c "$OUT/vmlinux-dtb.bin" > "$OUT/kernel.lzma"
+xz --format=lzma -9e -c "$OUT/vmlinux-dtb.bin" > "$OUT/kernel$INITRAMFS_SUFFIX.lzma"
 cp "$DTB" "$OUT/"
-cp vmlinux "$OUT/"
+cp vmlinux "$OUT/vmlinux$INITRAMFS_SUFFIX"
 
 # --- report against the image budget ---
 entry=$($TARGET-readelf -h vmlinux | awk '/Entry point/{print $4}')
 kbin=$(stat -c %s "$OUT/vmlinux.bin")
 dtbsz=$(stat -c %s "$DTB")
-klz=$(stat -c %s "$OUT/kernel.lzma")
+klz=$(stat -c %s "$OUT/kernel$INITRAMFS_SUFFIX.lzma")
 budget=$((0x3c0000))
-log "vmlinux.bin=$kbin  dtb=$dtbsz  kernel.lzma=$klz (budget $budget bytes for kernel+rootfs)"
+log "vmlinux.bin=$kbin  dtb=$dtbsz  kernel${INITRAMFS_SUFFIX}.lzma=$klz (budget $budget bytes for kernel+rootfs)"
 [ "$klz" -gt $budget ] && { echo "FAIL: kernel.lzma exceeds the 0x3c0000 image budget"; exit 1; }
-log "kernel entry: $entry (vajra-fw -E); rootfs offset 0x150000 per the device tree (kernel@dts)"
-sha256sum "$OUT/kernel.lzma"
+log "kernel entry: $entry (vajra-fw -E); rootfs offset 0x160000 per the device tree (kernel@dts)"
+sha256sum "$OUT/kernel$INITRAMFS_SUFFIX.lzma"
 log "artifacts in $OUT (volume vajra-cross)"

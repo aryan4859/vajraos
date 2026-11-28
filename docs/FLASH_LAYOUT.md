@@ -26,7 +26,7 @@ ROOTFS_OFS (64 KiB aligned)  squashfs root filesystem
   - have a misaligned rootfs offset,
   - have an uncompressed kernel,
   - or contain a bootloader.
-- `ROOTFS_OFS` is fixed per release once the kernel size is measured (Phase 4). The kernel finds the rootfs through device-tree `fixed-partitions`.
+- `ROOTFS_OFS` is fixed per release once the kernel size is measured. Phase 4 measured it: the 6.12.119 console-first build is 1,375,984 bytes + the 512-byte header, 64 KiB-aligned to **ROOTFS_OFS = `0x160000`**, matching the device tree's fixed-partitions.
 
 ## Open decision
 Where persistent VAJRA settings live. The options:

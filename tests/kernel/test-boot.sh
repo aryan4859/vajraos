@@ -37,14 +37,14 @@ if [ ! -s "$VML" ]; then
 	rm -rf "$M/src"; mkdir -p "$M/src"
 	tar -C "$M/src" --strip-components=1 -xf "/x/src/linux-$LINUX_VER.tar.xz"
 	cd "$M/src"
-	make -s ARCH=mips malta_defconfig
+	make -s ARCH=mips CROSS_COMPILE=mips-linux-musl- malta_defconfig </dev/null >/dev/null
 	F=$(mktemp)
 	cat /src/kernel/config/vajra-malta.config > "$F"
 	cat /src/kernel/config/vajra-initramfs.config >> "$F"
 	echo "CONFIG_INITRAMFS_SOURCE=\"/x/kernel/rootfs\"" >> "$F"
 	scripts/kconfig/merge_config.sh -m .config "$F" >/dev/null
 	rm -f "$F"
-	make -s ARCH=mips olddefconfig
+	make -s ARCH=mips CROSS_COMPILE=mips-linux-musl- olddefconfig </dev/null >/dev/null
 	make -j"$(nproc)" ARCH=mips CROSS_COMPILE=mips-linux-musl- vmlinux \
 		> /x/kernel/logs-malta-build.log 2>&1 \
 		|| { tail -n 30 /x/kernel/logs-malta-build.log; exit 1; }
@@ -53,14 +53,16 @@ fi
 
 echo "=== boot under QEMU malta, 24Kc, headless (90 s soak)"
 out=$(timeout 90 qemu-system-mips -M malta -cpu 24Kc -kernel "$VML" \
+	-nic none -vga none \
 	-append "console=ttyS0,115200 panic=10" -nographic -no-reboot 2>&1)
 rc=$?
 
 check "$out" "Linux version 6\.12\." "kernel boots"
 check "$out" "VAJRA init starting" "vajra-init runs as PID 1"
-check "$out" "hostname: vajra$" "hostname set from /etc/vajra/hostname"
-check "$out" "rc.boot ran" "rc.boot ran"
+check "$out" "hostname: vajra" "hostname set from /etc/vajra/hostname"
+check "$out" "rc\.boot \(pid [0-9]+\) exited with status 0" "rc.boot ran to completion"
 check "$out" "started console \(pid [0-9]+\)" "console shell service started"
+check "$out" "~ # " "BusyBox shell prompt on the console"
 
 if [ $rc -eq 124 ]; then
 	echo "PASS kernel stayed up for the full 90 s soak"

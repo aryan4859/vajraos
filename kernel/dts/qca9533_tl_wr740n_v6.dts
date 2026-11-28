@@ -138,17 +138,18 @@
 				#address-cells = <1>;
 				#size-cells = <1>;
 
-				/* Measured in Phase 4: kernel.lzma 1,376,104 bytes,
-				 * 64 KiB-aligned to ROOTFS_OFS 0x150000. This offset is
-				 * fixed per release (docs/FLASH_LAYOUT.md). */
+				/* Measured in Phase 4: kernel.lzma 1,375,984 bytes plus
+				 * the 512-byte header = 1,376,496, 64 KiB-aligned to
+				 * ROOTFS_OFS 0x160000. Fixed per release
+				 * (docs/FLASH_LAYOUT.md). */
 				kernel@0 {
 					label = "kernel";
-					reg = <0x0 0x150000>;
+					reg = <0x0 0x160000>;
 				};
 
-				rootfs@150000 {
+				rootfs@160000 {
 					label = "rootfs";
-					reg = <0x150000 0x270000>;
+					reg = <0x160000 0x260000>;
 				};
 			};
 
