@@ -32,6 +32,13 @@ static void put32(uint8_t *p, uint32_t v)
 	p[3] = v;
 }
 
+static uint64_t get64le(const uint8_t *p)
+{
+	return (uint64_t)p[0] | (uint64_t)p[1] << 8 | (uint64_t)p[2] << 16 |
+	       (uint64_t)p[3] << 24 | (uint64_t)p[4] << 32 | (uint64_t)p[5] << 40 |
+	       (uint64_t)p[6] << 48 | (uint64_t)p[7] << 56;
+}
+
 void tpfw_parse(const uint8_t *img, struct tpfw_hdr *h)
 {
 	h->version = get32(img + O_VERSION);
@@ -72,20 +79,30 @@ static int looks_lzma(const uint8_t *p)
 	return p[0] == 0x5d;
 }
 
-const char *tpfw_build(const struct tpfw_build *b, uint8_t *img)
+uint64_t tpfw_lzma_size(const uint8_t *lzma)
 {
-	if (!b->kernel_len || !looks_lzma(b->kernel))
+	uint64_t sz = get64le(lzma + 5);
+
+	return sz == UINT64_MAX ? 0 : sz; /* 0 = unknown-size marker */
+}
+
+/* Validations shared by both image kinds. Returns a reason string or NULL. */
+static const char *check_kernel(const struct tpfw_build *b)
+{
+	if (b->kernel_len < 13 || !looks_lzma(b->kernel))
 		return "kernel must be an LZMA-alone stream (first byte 0x5d)";
-	if (b->rootfs_ofs % TPFW_ERASE_BLOCK)
-		return "rootfs offset must be a multiple of 0x10000 (flash erase block)";
-	if (TPFW_HDR_LEN + b->kernel_len > b->rootfs_ofs)
-		return "kernel does not fit below the rootfs offset";
-	if (!b->rootfs_len || (uint64_t)b->rootfs_ofs + b->rootfs_len > TPFW_MAX_LEN)
-		return "rootfs is empty or the image exceeds 0x3c0000 bytes";
+	/* Stock U-Boot's LZMA decoder takes its output bound from this field;
+	 * TP-Link's own images carry the real size, xz's output does not. */
+	if (!tpfw_lzma_size(b->kernel))
+		return "kernel LZMA stream has the unknown-size marker (run scripts/fix-lzma-size.py)";
 	if (strlen(b->version) > 30)
 		return "version string too long (max 30)";
+	return NULL;
+}
 
-	memset(img, 0xff, TPFW_MAX_LEN); /* 0xff = erased NOR flash */
+/* Common TP-Link header fields; kind-specific fields come from the callers. */
+static void fill_hdr(const struct tpfw_build *b, uint8_t *img)
+{
 	memset(img, 0, TPFW_HDR_LEN);
 	put32(img + O_VERSION, TPFW_VERSION_V1);
 	memcpy(img + O_VENDOR, "VAJRA", 5);
@@ -94,17 +111,63 @@ const char *tpfw_build(const struct tpfw_build *b, uint8_t *img)
 	put32(img + O_HWREV, TPFW_HWREV);
 	put32(img + O_KERNEL_LA, b->kernel_la);
 	put32(img + O_KERNEL_EP, b->kernel_ep);
-	put32(img + O_FW_LENGTH, TPFW_MAX_LEN);
 	put32(img + O_KERNEL_OFS, TPFW_HDR_LEN);
 	put32(img + O_KERNEL_LEN, (uint32_t)b->kernel_len);
+	/* boot_ofs/boot_len stay 0: VAJRA images never carry a bootloader. */
+}
+
+const char *tpfw_build(const struct tpfw_build *b, uint8_t *img)
+{
+	if (TPFW_HDR_LEN + b->kernel_len > TPFW_MAX_LEN)
+		return "kernel plus header exceeds 0x3c0000 bytes";
+	if (b->rootfs_ofs % TPFW_ERASE_BLOCK)
+		return "rootfs offset must be a multiple of 0x10000 (flash erase block)";
+	if (TPFW_HDR_LEN + b->kernel_len > b->rootfs_ofs)
+		return "kernel does not fit below the rootfs offset";
+	if (!b->rootfs_len || (uint64_t)b->rootfs_ofs + b->rootfs_len > TPFW_MAX_LEN)
+		return "rootfs is empty or the image exceeds 0x3c0000 bytes";
+	const char *err = check_kernel(b);
+	if (err)
+		return err;
+
+	memset(img, 0xff, TPFW_MAX_LEN); /* 0xff = erased NOR flash */
+	fill_hdr(b, img);
+	put32(img + O_FW_LENGTH, TPFW_MAX_LEN);
 	put32(img + O_ROOTFS_OFS, b->rootfs_ofs);
 	put32(img + O_ROOTFS_LEN, (uint32_t)b->rootfs_len);
-	/* boot_ofs/boot_len stay 0: VAJRA images never carry a bootloader. */
 	memcpy(img + TPFW_HDR_LEN, b->kernel, b->kernel_len);
 	memcpy(img + b->rootfs_ofs, b->rootfs, b->rootfs_len);
 
 	uint8_t sum[16];
 	tpfw_md5(img, TPFW_MAX_LEN, sum);
+	memcpy(img + O_MD5SUM1, sum, 16);
+	return NULL;
+}
+
+const char *tpfw_build_ramboot(const struct tpfw_build *b, uint8_t *img, size_t *out_len)
+{
+	if (TPFW_HDR_LEN + b->kernel_len > TPFW_MAX_LEN)
+		return "kernel plus header exceeds 0x3c0000 bytes";
+	const char *err = check_kernel(b);
+	if (err)
+		return err;
+	uint64_t usz = tpfw_lzma_size(b->kernel);
+	*out_len = TPFW_HDR_LEN + b->kernel_len;
+	/* The decompressed kernel grows up from kernel_la while U-Boot reads the
+	 * compressed stream from TPFW_RAM_LA; it must never reach it. */
+	if ((uint64_t)b->kernel_la + usz > TPFW_RAM_LA)
+		return "decompressed kernel would overlap the image at 0x80800000";
+	if (TPFW_RAM_LA + *out_len > TPFW_RAM_TOP)
+		return "image plus kernel do not fit in 32 MB DRAM";
+
+	/* No padding: the file ends exactly after the kernel, fw_length says so. */
+	fill_hdr(b, img);
+	put32(img + O_FW_LENGTH, (uint32_t)*out_len);
+	/* rootfs_ofs/rootfs_len stay 0: RAM-boot images carry no rootfs. */
+	memcpy(img + TPFW_HDR_LEN, b->kernel, b->kernel_len);
+
+	uint8_t sum[16];
+	tpfw_md5(img, *out_len, sum);
 	memcpy(img + O_MD5SUM1, sum, 16);
 	return NULL;
 }
@@ -124,11 +187,14 @@ int tpfw_verify(const uint8_t *img, size_t len)
 	if (len < TPFW_HDR_LEN)
 		return check(0, "file shorter than the 512-byte header");
 	tpfw_parse(img, &h);
+	int ramboot = h.rootfs_len == 0; /* a flash image always has a rootfs */
 	printf("  vendor=\"%s\" version=\"%s\"\n", h.vendor, h.fw_version);
 	printf("  hw_id=0x%08x hw_rev=%u kernel_la=0x%08x kernel_ep=0x%08x fw_length=0x%x\n",
 	       h.hw_id, h.hw_rev, h.kernel_la, h.kernel_ep, h.fw_length);
 	printf("  kernel 0x%x+0x%x  rootfs 0x%x+0x%x  boot 0x%x+0x%x\n",
 	       h.kernel_ofs, h.kernel_len, h.rootfs_ofs, h.rootfs_len, h.boot_ofs, h.boot_len);
+	printf("  kind: %s image\n", ramboot ? "RAM-boot (kernel only, serial first boot)"
+	                                     : "flash (kernel + rootfs, padded)");
 
 	bad += check(h.version == TPFW_VERSION_V1, "header version 1");
 	bad += check(h.hw_id == TPFW_HWID && h.hw_rev == TPFW_HWREV, "hardware id 0x07400006 rev 1 (TL-WR740N v6)");
@@ -140,7 +206,17 @@ int tpfw_verify(const uint8_t *img, size_t len)
 		   (uint64_t)h.kernel_ofs + h.kernel_len <= len;
 	bad += check(k_ok, "kernel directly after header and inside image");
 	bad += check(k_ok && looks_lzma(img + h.kernel_ofs), "kernel is LZMA compressed");
-	bad += check((uint64_t)h.kernel_ofs + h.kernel_len <= h.rootfs_ofs &&
-		     (uint64_t)h.rootfs_ofs + h.rootfs_len <= len, "rootfs after kernel and inside image");
+	uint64_t usz = k_ok ? tpfw_lzma_size(img + h.kernel_ofs) : 0;
+	if (usz)
+		printf("  LZMA uncompressed size: 0x%llx bytes\n", (unsigned long long)usz);
+	bad += check(k_ok && usz != 0, "LZMA header carries the uncompressed size (stock U-Boot needs it)");
+	bad += check(k_ok && usz != 0 && h.kernel_ep >= h.kernel_la &&
+		     (uint64_t)(h.kernel_ep - h.kernel_la) < usz, "entry point inside the decompressed kernel");
+	if (ramboot)
+		bad += check(h.rootfs_ofs == 0 && (uint64_t)h.kernel_ofs + h.kernel_len == len,
+			     "RAM-boot image: no rootfs, file ends after the kernel");
+	else
+		bad += check((uint64_t)h.kernel_ofs + h.kernel_len <= h.rootfs_ofs &&
+			     (uint64_t)h.rootfs_ofs + h.rootfs_len <= len, "rootfs after kernel and inside image");
 	return bad;
 }

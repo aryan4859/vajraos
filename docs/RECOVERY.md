@@ -49,8 +49,9 @@ Verified behavior: the router takes `192.168.0.86`, requests the file
 
 - **RAM-only test boot** (no flash write; a power cycle returns to stock):
   stop autoboot by typing `tpl` in the 1-second window, then
-  `tftpboot 0x80800000 <image>` and `bootm 0x80800000`. This is the first-boot method
-  ([`BOOT_PROCESS.md`](BOOT_PROCESS.md) §4).
+  `tftpboot 0x80800000 vajra-ramboot.bin` and `bootm 0x80800000`. Pre-flight
+  checks, expected output and abort criteria:
+  [`BOOT_PROCESS.md`](BOOT_PROCESS.md) §4.
 - **Manual re-flash of stock firmware**:
   ```
   erase 0x9f020000 +3c0000

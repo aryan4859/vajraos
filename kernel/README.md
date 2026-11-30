@@ -20,13 +20,21 @@ tree, so the DTB is **appended to the raw kernel** and the two are LZMA'd
 together — the same flow U-Boot's TP-Link header support expects:
 
 ```
-vmlinux --objcopy--> vmlinux.bin --cat dtb--> vmlinux-dtb.bin --xz lzma--> kernel.lzma
+vmlinux --objcopy--> vmlinux.bin --cat dtb--> vmlinux-dtb.bin --xz lzma--> kernel.lzma --patch size--> kernel.lzma
 ```
 
 `CONFIG_MIPS_RAW_APPENDED_DTB=y` makes the kernel look for the DTB right
 after itself. Load address `0x80060000` is the mainline ath79 default
 ([`BOOT_PROCESS.md`](../docs/BOOT_PROCESS.md)); the entry point printed by
-`build.sh` is what `vajra-fw build -E` needs.
+`build.sh` is what `vajra-fw build -E` / `vajra-fw ramboot -E` needs.
+
+The final `--patch size` step is not cosmetic: stock U-Boot takes its LZMA
+output bound from the stream header's uncompressed-size field, and `xz`
+writes the unknown-size marker there instead (TP-Link's own image carries
+the real size). `build.sh` patches the true size in and asserts it;
+`vajra-fw` refuses kernels that still have the marker, and
+[`scripts/fix-lzma-size.py`](../scripts/fix-lzma-size.py) does the same job
+for existing artifacts.
 
 ## Console-first, by phase
 

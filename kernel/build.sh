@@ -86,6 +86,17 @@ OBJFLAGS="--remove-section=.reginfo --remove-section=.mdebug --remove-section=.c
 $TARGET-objcopy -O binary $OBJFLAGS vmlinux "$OUT/vmlinux.bin"
 cat "$OUT/vmlinux.bin" "$DTB" > "$OUT/vmlinux-dtb.bin"
 xz --format=lzma -9e -c "$OUT/vmlinux-dtb.bin" > "$OUT/kernel$INITRAMFS_SUFFIX.lzma"
+# Stock U-Boot's LZMA decoder takes its output bound from the 8-byte size
+# field in the LZMA-alone header (offset 5). TP-Link's own kernel image
+# carries the real size there; xz writes the unknown-size marker instead,
+# which no stock image ever has. Patch in the true size — the compressed
+# bytes and the end marker are untouched, and the stream still decodes
+# identically (scripts/fix-lzma-size.py proves the same patch on the host).
+usz=$(stat -c %s "$OUT/vmlinux-dtb.bin")
+for i in 0 8 16 24 32 40 48 56; do printf "\\x$(printf %02x $(( (usz >> i) & 0xff )))"; done \
+	| dd of="$OUT/kernel$INITRAMFS_SUFFIX.lzma" bs=1 seek=5 conv=notrunc status=none
+[ "$(od -An -tu8 -j5 -N8 "$OUT/kernel$INITRAMFS_SUFFIX.lzma" | tr -d ' \n')" = "$usz" ] \
+	|| { echo "FAIL: LZMA size field did not stick"; exit 2; }
 cp "$DTB" "$OUT/"
 cp vmlinux "$OUT/vmlinux$INITRAMFS_SUFFIX"
 
@@ -97,6 +108,7 @@ klz=$(stat -c %s "$OUT/kernel$INITRAMFS_SUFFIX.lzma")
 budget=$((0x3c0000))
 log "vmlinux.bin=$kbin  dtb=$dtbsz  kernel${INITRAMFS_SUFFIX}.lzma=$klz (budget $budget bytes for kernel+rootfs)"
 [ "$klz" -gt $budget ] && { echo "FAIL: kernel.lzma exceeds the 0x3c0000 image budget"; exit 1; }
+log "uncompressed kernel${INITRAMFS_SUFFIX}: $usz bytes at 0x80060000 -> ends 0x$(printf %x $((0x80060000 + usz))) (RAM-boot load address 0x80800000 must be above this)"
 log "kernel entry: $entry (vajra-fw -E); rootfs offset 0x160000 per the device tree (kernel@dts)"
 sha256sum "$OUT/kernel$INITRAMFS_SUFFIX.lzma"
 log "artifacts in $OUT (volume vajra-cross)"

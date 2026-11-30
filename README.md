@@ -53,7 +53,7 @@ Planned stack:
 | 2 | MIPS cross-compilation toolchain | **Done:** binutils 2.47 + GCC 14.4.0 + musl 1.2.6 + Linux 6.12.119 headers → `mips-linux-musl` (24Kc, soft-float, BE); static binary proven under `qemu-mips -cpu 24Kc`, vajra-init cross-builds ([tests/toolchain](tests/toolchain/test-toolchain.sh)) |
 | 3 | Minimal root filesystem | **Done:** BusyBox 1.38.0 static (1.67 MB) + vajra-init as PID 1; squashfs 979 KB; boots to a shell under QEMU malta big-endian, 7/7 checks ([tests/kernel](tests/kernel/test-boot.sh)) |
 | 4 | Kernel build & device tree | **Done:** mainline 6.12.119 + VAJRA QCA9533/WR740N device tree, console-first config; kernel.lzma 1.31 MB + 0.98 MB rootfs inside the 3.75 MB budget, ROOTFS_OFS measured at 0x160000 ([kernel/](kernel/README.md)) |
-| 5 | First bootable image (RAM boot over serial first) | **In progress:** first VAJRA image built, `vajra-fw verify` passes all checks; initramfs RAM-boot kernel (1.99 MB) ready; serial boot itself needs hardware + approval |
+| 5 | First bootable image (RAM boot over serial first) | **In progress:** flash image + `vajra-ramboot.bin` (kernel-only TP-Link image for `bootm` from RAM) built; `vajra-fw verify` passes all checks incl. the stock-format LZMA size field; serial-boot runbook ready ([BOOT_PROCESS.md §4](docs/BOOT_PROCESS.md)); the boot itself needs hardware + approval |
 | 6–7 | Ethernet / switch, Wi-Fi | Not started (needs kernel + hardware); `vajra-network` LAN/WAN logic host-tested |
 | 8 | Network & firewall services | **In progress:** `vajra-firewall` ruleset generator done (host-tested) |
 | 9 | Admin interface | Not started |
@@ -80,8 +80,8 @@ VAJRA/
 │   ├── vajra-security/      DNS filtering, device list (host-tested)
 │   └── vajra-control/       Phase 9
 ├── web/                     Phase 9
-├── scripts/                 tplink-header.py (read-only header parser)
-├── packaging/               vajra-fw: image builder/verifier (done)
+├── scripts/                 tplink-header.py (read-only header parser), fix-lzma-size.py
+├── packaging/               vajra-fw: flash + RAM-boot image builder/verifier (done)
 ├── tests/                   toolchain/, kernel/, vajra-core/, vajra-network/, vajra-firewall/,
 │                            vajra-security/, packaging/, scripts/
 └── output/                  build outputs and downloads (git-ignored)

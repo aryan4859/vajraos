@@ -21,11 +21,19 @@ ROOTFS_OFS (64 KiB aligned)  squashfs root filesystem
 ...       0xff padding up to 0x3c0000
 ```
 
-- `packaging/vajra-fw` builds this layout and refuses images that:
+- `packaging/vajra-fw` builds two image kinds from this layout:
+  - the **flash image** (`vajra-fw build`): kernel + rootfs, `0xff`-padded to
+    `0x3c0000` — what a flash write installs;
+  - the **RAM-boot image** (`vajra-fw ramboot`): kernel only, file ends after
+    the kernel — what the serial first boot loads into RAM
+    ([`BOOT_PROCESS.md`](BOOT_PROCESS.md) §4).
+  It refuses images that:
   - exceed `0x3c0000` bytes,
   - have a misaligned rootfs offset,
   - have an uncompressed kernel,
-  - or contain a bootloader.
+  - carry an LZMA stream without an uncompressed size (stock U-Boot cannot
+    decompress those), or
+  - contain a bootloader.
 - `ROOTFS_OFS` is fixed per release once the kernel size is measured. Phase 4 measured it: the 6.12.119 console-first build is 1,375,984 bytes + the 512-byte header, 64 KiB-aligned to **ROOTFS_OFS = `0x160000`**, matching the device tree's fixed-partitions.
 
 ## Open decision
